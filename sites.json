@@ -38,5 +38,9 @@
   "sigma": {
     "host": "sigma.donovans.se",
     "dir": "webroots/10920ad6/"
+  },
+  "trottoarspelet": {
+    "host": "trottoarspelet.donovans.se",
+    "dir": "webroots/68f6ed6d/"
   }
 }
