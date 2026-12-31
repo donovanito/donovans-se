@@ -71,3 +71,5 @@ body{background-size:218% 100%;background-position:22% center}
 #light{left:auto;right:3%;top:32%;font-size:16px;padding:12px}
 }
 img{-webkit-user-drag:none}
+html, body *{touch-action:manipulation}
+#tree, #tree *, nav, nav *{touch-action:none}

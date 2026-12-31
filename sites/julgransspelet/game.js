@@ -224,3 +224,22 @@ function fall(){
 }
 fall()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
+
+// Safari can still zoom on a second tap. Pointer events handle the tree,
+// but buttons need their click even when we cancel the native gesture.
+let lastTap
+document.addEventListener('touchend', e=>{
+  if(e.touches.length || e.changedTouches.length!==1){
+    lastTap=null
+    return
+  }
+  const {clientX:x,clientY:y}=e.changedTouches[0]
+  const time=e.timeStamp
+  if(lastTap && time-lastTap.time<400 && Math.hypot(x-lastTap.x,y-lastTap.y)<40 && e.cancelable){
+    e.preventDefault()
+    const button=e.target.closest('button')
+    if(button && button.contains(document.elementFromPoint(x,y)))button.click()
+  }
+  lastTap={x,y,time}
+},{passive:false})
+document.addEventListener('dblclick', e=>e.preventDefault())
