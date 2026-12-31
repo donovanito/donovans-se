@@ -46,5 +46,9 @@
   "kristallspelet": {
     "host": "kristallspelet.donovans.se",
     "dir": "webroots/31dd1da9/"
+  },
+  "thehorsegame": {
+    "host": "thehorsegame.donovans.se",
+    "dir": "webroots/8362ad11/"
   }
 }
