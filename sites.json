@@ -50,5 +50,9 @@
   "thehorsegame": {
     "host": "thehorsegame.donovans.se",
     "dir": "webroots/8362ad11/"
+  },
+  "julgransspelet": {
+    "host": "julgransspelet.donovans.se",
+    "dir": "webroots/47d8fb43/"
   }
 }
