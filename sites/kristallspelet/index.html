@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="sv">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+  />
+  <meta name="theme-color" content="#04152d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple.png" />
+  <link rel="icon" href="icon.png" />
+  <title>Kristallspelet</title>
+  <style>
+    @font-face {
+      font-family: Jersey;
+      src: url(jersey.ttf);
+    }
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      background: #051329;
+      color: white;
+      font: clamp(22px, 2.4vw, 36px) / 1 Jersey;
+      overflow: hidden;
+    }
+    canvas {
+      image-rendering: pixelated;
+      display: block;
+    }
+    #world {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    main {
+      position: absolute;
+      inset: max(16px, env(safe-area-inset-top))
+        max(3vw, env(safe-area-inset-right))
+        max(22px, env(safe-area-inset-bottom))
+        max(3vw, env(safe-area-inset-left));
+      pointer-events: none;
+      --s: clamp(52px, min(6vw, 9vh), 94px);
+    }
+    header,
+    footer,
+    section,
+    button,
+    h1 {
+      display: flex;
+      align-items: center;
+      gap: calc(var(--s) * 0.16);
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    button,
+    dialog,
+    #msg {
+      font: inherit;
+      color: white;
+      border: 3px solid #020d20;
+      background: #102441;
+      border-radius: 12px;
+      box-shadow:
+        inset 0 0 0 2px #427392,
+        inset 0 -6px #07162f,
+        0 4px #010d20aa;
+      padding: 0 0.52em;
+      justify-content: center;
+      height: calc(var(--s) * 0.77);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: none;
+    }
+    button:active,
+    .pressed {
+      transform: translateY(3px);
+      filter: brightness(1.3);
+    }
+    button canvas {
+      width: 1em;
+      height: 1em;
+    }
+    header section:last-child button {
+      width: calc(var(--s) * 0.77);
+      padding: 0;
+    }
+    h1 {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      font: normal clamp(40px, 5.6vw, 92px) / 1 Jersey;
+      letter-spacing: -0.02em;
+      color: #edffff;
+      text-shadow:
+        0 0.045em #73e8ff,
+        0 0.085em #247bb4,
+        0 0.13em #03162d,
+        3px 0 #03162d,
+        -3px 0 #03162d;
+      -webkit-text-stroke: 0.055em #041930;
+      paint-order: stroke fill;
+    }
+    h1 canvas {
+      width: 0.51em;
+      height: 0.51em;
+    }
+    footer {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+    }
+    footer button {
+      height: var(--s);
+      font-size: calc(var(--s) * 0.49);
+      padding: 0 0.65em;
+      gap: 0.32em;
+    }
+    nav {
+      display: flex;
+      gap: calc(var(--s) * 0.13);
+    }
+    nav button {
+      width: var(--s);
+      padding: 0;
+      background: #183455;
+      box-shadow:
+        inset 0 0 0 2px #638bad,
+        inset 0 5px #36587b,
+        inset 0 -7px #0a1a33,
+        0 4px #010d20;
+    }
+    nav button canvas {
+      width: 0.85em;
+      height: 0.85em;
+    }
+    .gold,
+    .green {
+      background: #ffbf28;
+      color: #412206;
+      box-shadow:
+        inset 0 0 0 3px #ffe777,
+        inset 0 -8px #db7116,
+        0 4px #020d20;
+    }
+    .green {
+      background: #48e59c;
+      color: #042c2c;
+      box-shadow:
+        inset 0 0 0 3px #92ffbc,
+        inset 0 -8px #149571,
+        0 4px #020d20;
+    }
+    footer section canvas {
+      width: 1.28em;
+      height: 1.28em;
+    }
+    #money {
+      color: #ffdc55;
+    }
+    #msg {
+      position: absolute;
+      bottom: 17%;
+      left: 50%;
+      transform: translateX(-50%);
+      height: auto;
+      padding: 0.45em 0.8em;
+      pointer-events: none;
+    }
+    dialog {
+      cursor: auto;
+      text-align: center;
+      height: auto;
+      width: min(410px, 94vw);
+      padding: 24px;
+      white-space: normal;
+      font-size: 25px;
+      line-height: 1.12;
+    }
+    dialog::backdrop {
+      background: #000c21ae;
+    }
+    dialog button {
+      margin: 12px auto 0;
+      height: 50px;
+      width: 100%;
+    }
+    h2 {
+      font-weight: 400;
+      margin: 0 0 0.4em;
+      color: #81faff;
+    }
+    p {
+      margin: 0.5em 0;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 6px;
+    }
+    .row canvas {
+      width: 32px;
+    }
+    .row span {
+      margin-left: auto;
+      color: #ffda50;
+    }
+    @media (max-aspect-ratio: 11/10) {
+      main {
+        --s: clamp(44px, 12vw, 70px);
+      }
+      header {
+        padding-top: 55px;
+      }
+      h1 {
+        top: 0;
+        font-size: clamp(40px, 11vw, 62px);
+      }
+      header button {
+        height: 44px;
+        padding: 0 0.4em;
+      }
+      header section:last-child button {
+        width: 44px;
+      }
+      footer section {
+        flex-direction: column-reverse;
+      }
+      footer section button {
+        width: 3.1em;
+        font-size: calc(var(--s) * 0.47);
+        min-width: 105px;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      #up {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      #left,
+      #right,
+      #down {
+        grid-row: 2;
+      }
+      #down {
+        grid-column: 2;
+      }
+      #right {
+        grid-column: 3;
+      }
+      #msg {
+        bottom: 22%;
+        font-size: 20px;
+      }
+    }
+    @media (max-height: 500px) {
+      main {
+        --s: 46px;
+        top: 6px;
+        bottom: 10px;
+      }
+      h1 {
+        font-size: 5vw;
+      }
+      header {
+        padding-top: 0;
+      }
+      dialog {
+        font-size: 20px;
+        padding: 12px;
+      }
+    }
+  </style>
+  <canvas id="world"></canvas>
+  <main>
+    <header>
+      <section>
+        <button id="money" data-i="coin" aria-label="Mynt"></button
+        ><button id="bag" data-i="bag" aria-label="Ryggsäck"></button>
+      </section>
+      <h1><canvas></canvas>Kristallspelet<canvas></canvas></h1>
+      <section>
+        <button id="sound" data-i="sound" aria-label="Ljud"></button
+        ><button id="pause" data-i="pause" aria-label="Paus"></button>
+      </section>
+    </header>
+    <div hidden id="msg" role="status"></div>
+    <footer>
+      <nav>
+        <button id="left" data-i="left" aria-label="Vänster"></button
+        ><button id="right" data-i="right" aria-label="Höger"></button
+        ><button id="up" data-i="up" aria-label="Klättra upp"></button
+        ><button id="down" data-i="down" aria-label="Klättra ner"></button>
+      </nav>
+      <section>
+        <button id="sell" class="green" data-i="coin">Sälj</button
+        ><button id="mine" class="gold" data-i="pick">Hacka</button>
+      </section>
+    </footer>
+  </main>
+  <dialog></dialog>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</html>

@@ -42,5 +42,9 @@
   "trottoarspelet": {
     "host": "trottoarspelet.donovans.se",
     "dir": "webroots/68f6ed6d/"
+  },
+  "kristallspelet": {
+    "host": "kristallspelet.donovans.se",
+    "dir": "webroots/31dd1da9/"
   }
 }
