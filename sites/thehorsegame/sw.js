@@ -1,4 +1,4 @@
-const version = "horsegame-v1";
+const version = "horsegame-v2";
 const files = [
   "./",
   "index.html",

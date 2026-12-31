@@ -220,9 +220,9 @@ function intro(race) {
   const cost = race ? 30 : 15;
   const ready = horse.energy >= cost;
   modal(
-    race ? "Stallcupen" : "Tempoträning",
+    race ? "Stallcupen" : "Hoppträning",
     icon(race ? 3 : 2, "width:100px") +
-      `<p>${clean(horse.name)} · ${horse.energy} energi</p><p>${race ? "Tävla mot två andra hästar. Fart och vänskap hjälper dig i loppet!" : "Träna för att höja hästens nivå och fart."}</p><p>Tryck när markören är på grönt. Du får ${race ? 5 : 3} försök.</p>` +
+      `<p>${clean(horse.name)} · ${horse.energy} energi</p><p>${race ? "Tävla mot två andra hästar. Fart och vänskap hjälper dig i loppet!" : "Träna för att höja hästens nivå och fart."}</p><p>Tryck på Hoppa när knappen blir grön. Hoppa över bommarna och vattnet hela vägen till mål!</p>` +
       btn(
         ready
           ? (race ? "Starta lopp" : "Börja träna") + " · −" + cost + " energi"
@@ -231,75 +231,161 @@ function intro(race) {
     [() => (ready ? play(race, cost) : dialog.close())],
   );
 }
+// Side view of a galloping horse. Each pair of legs swings from its own joint.
+function rider(look, i) {
+  const coat = ["#b85c2c", "#fff7e9", "#534352", "#ecad52"][look];
+  const mane = ["#53251b", "#ac9b92", "#261e31", "#fff1b7"][look];
+  const silk = ["#ff4086", "#4783e8", "#8863c9"][i];
+  return `<svg viewBox="0 0 124 108" aria-hidden="true" fill="${coat}" stroke="#422237" stroke-linejoin="round" stroke-width="2">
+<path fill="${mane}" d="M37 55Q26 42 13 59L1 65Q9 71 24 61L9 73Q25 74 37 55Z"/>
+${[0, 1, 2, 3]
+  .map(
+    (
+      n,
+    ) => `<g class="limb" style="transform-origin:${n % 2 ? 78 : 39}px 65px;animation-delay:-${[0, 0.13, 0.26, 0.39][n]}s" opacity="${n < 2 ? 0.83 : 1}">
+<path d="${n % 2 ? "M72 63L80 85 77 103H86L87 82 84 61" : "M34 61L26 84 31 104H40L35 85 46 69"}"/>
+<rect fill="#382537" x="${n % 2 ? 77 : 31}" y="100" width="10" height="5"/></g>`,
+  )
+  .join("")}
+<path d="M32 68C20 39 61 53 73 49L94 25 103 34Q92 44 89 63Q86 80 65 76L42 73Q34 75 32 68"/>
+<path fill="${mane}" d="M98 27Q83 19 71 37L78 36 62 48 78 46Z"/>
+<path d="M89 36L92 21 98 27 104 18 105 29 121 41Q122 52 112 50L99 42"/>
+<circle cx="104" cy="34" r="2"/><path fill="none" d="M111 37L106 48Q94 61 78 38"/>
+<path fill="${silk}" d="M44 50H70V64Q52 70 44 61Z"/>
+<path stroke-width="9" stroke-linecap="round" d="M48 50H67"/>
+<path fill="#fff5df" d="M52 48L68 51 65 69 58 67 59 57 47 54Z"/>
+<path fill="#332535" d="M58 60H66L65 67 71 71H56Z"/>
+<path fill="${silk}" d="M46 47Q55 22 67 23L80 36 77 41 65 34 58 49Z"/>
+<circle cx="69" cy="17" r="9" fill="#ffc795"/>
+<path fill="#372543" d="M57 16Q59 -3 77 7L83 15Z"/>
+</svg>`;
+}
 function play(race, cost) {
-  const rounds = race ? 5 : 3;
-  const width = 30 + horse.bond * 0.12;
-  const racers = [horse.look, (horse.look + 1) % 4, (horse.look + 2) % 4].slice(
-    0,
-    race ? 3 : 1,
-  );
-  let hits = 0,
-    turn = 0,
-    start = performance.now(),
-    pos = 0,
-    points = racers.map(() => 0);
+  const course = race ? [2, 3.8, 5.8, 7.7, 9.5] : [2, 4.3, 6.6, 8.9];
+  const finish = course.at(-1) + 1.55;
+  const names = ["Du", "Clover", "Power"].slice(0, race ? 3 : 1);
+  const runners = names.map((name, i) => ({
+    name,
+    x: 0,
+    pace: i ? 0.97 + i * 0.025 + Math.random() * 0.045 : 0.93 + speed() * 0.002,
+    next: 0,
+    air: 0,
+    slow: 0,
+    hits: 0,
+    done: false,
+  }));
+  const jumpRange = 0.84 + horse.bond * 0.0025;
   modal(
-    race ? "Stallcupen" : "Tempoträning",
-    racers
-      .map(
-        (look, i) =>
-          `<div class="lane">${portrait(look)}<b>${["Du", "Blixten", "Vind"][i]}</b></div>`,
-      )
-      .join("") +
-      `<div id="meter"><div style="width:${width}%"></div><i></i></div><p id="score">Tryck på grönt!</p>` +
-      btn("Galoppera!"),
-    [() => step()],
+    race ? "Stallcupen" : "Hoppträning",
+    `
+ <div id="field" class="${race ? "cup" : "solo"}">
+ <div class="hills"></div>
+ ${runners
+   .map(
+     ({ name }, i) => `<div class="lane">
+ <div class="scenery">${course.map((x, j) => (j === 2 ? '<span class="water"></span>' : icon(2))).join("")}<span class="goal">${i ? "" : "<em>MÅL</em>"}</span></div>
+ <div class="runner">${rider((horse.look + i) % 4, i)}</div><b>${name}</b></div>`,
+   )
+   .join("")}
+ </div><div id="score" aria-live="polite">Gör dig redo!</div>` + btn("Hoppa!"),
+    [jump],
   );
-  const lanes = dialog.querySelectorAll(".lane img");
-  function tick(now) {
-    if (!dialog.open) return;
-    pos = 100 - Math.abs(100 - (((now - start) / 9) % 200));
-    $("#meter i").style.left = pos + "%";
-    if (now - start >= 2700) step(true);
-    if (turn < rounds) frame = requestAnimationFrame(tick);
+  const field = $("#field"),
+    button = $("dialog .primary"),
+    score = $("#score");
+  const lanes = [...field.querySelectorAll(".lane")];
+  const player = runners[0];
+  let last = performance.now(),
+    elapsed = 0,
+    place = 0,
+    started = false;
+  function jump() {
+    if (!started || player.air > 0 || player.done) return;
+    player.air = 1.2;
+    button.classList.remove("go");
   }
-  function step(missed = false) {
-    if (turn >= rounds || !dialog.open) return;
-    const hit = !missed && Math.abs(pos - 50) <= width / 2;
-    if (hit) hits++;
-    if (!turn) {
+  field.onclick = jump;
+  function tick(now) {
+    if (!dialog.open || !field.isConnected) return;
+    const dt = Math.max(0, Math.min(0.15, (now - last) / 1000));
+    last = now;
+    elapsed += dt;
+    if (elapsed < 1) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    if (!started) {
+      started = true;
       horse.energy -= cost;
-      save();
+      render();
     }
-    turn++;
-    points[0] += 5 + speed() / 12 + (hit ? 9 : 0);
-    if (race) {
-      points[1] += 13 + Math.random() * 3;
-      points[2] += 11 + Math.random() * 4;
-    }
-    lanes.forEach(
-      (lane, i) =>
-        (lane.style.left =
-          "calc((100% - " +
-          lane.offsetWidth +
-          "px) * " +
-          (points[i] * turn) / (Math.max(...points) * rounds) +
-          ")"),
-    );
-    $("#score").textContent =
-      (hit ? "Perfekt!" : "Miss!") +
+    const unit = field.clientWidth / 3.3;
+    const camera = Math.min(player.x, finish - 1.6);
+    runners.forEach((r, i) => {
+      const lane = lanes[i];
+      const target = course[r.next];
+      if (!r.done) {
+        r.slow = Math.max(0, r.slow - dt);
+        r.air = Math.max(0, r.air - dt);
+        if (i && target - r.x < 0.61 && target > r.x && !r.air) r.air = 1.2;
+        r.x += dt * r.pace * (r.slow ? 0.35 : 1);
+        if (r.x >= target) {
+          const clear = r.air > 0.08 && r.air < 1.12;
+          if (clear) r.hits++;
+          else r.slow = 0.83;
+          lane
+            .querySelector(".scenery")
+            .children[r.next++].classList.add(clear ? "cleared" : "fallen");
+        }
+        if (r.x >= finish) {
+          r.done = true;
+          r.time = elapsed - (r.x - finish) / r.pace;
+        }
+      }
+      const arc = (4 * r.air * (1.2 - r.air)) / 1.44;
+      const runner = lane.querySelector(".runner");
+      runner.style.transform =
+        "translateX(" +
+        (r.x - camera) * unit +
+        "px) translate(-50%," +
+        -arc * 88 +
+        "%) rotate(" +
+        arc * (0.6 - r.air) * 35 +
+        "deg)";
+      runner.classList.toggle("air", r.air > 0);
+      const scene = lane.querySelector(".scenery");
+      scene.style.transform = "translateX(" + -camera * unit + "px)";
+      [...course, finish].forEach(
+        (x, j) => (scene.children[j].style.left = x * unit + "px"),
+      );
+    });
+    const distance = course[player.next] - player.x;
+    const ready =
+      distance > 0.22 && distance < jumpRange * player.pace && !player.air;
+    button.classList.toggle("go", !!ready);
+    button.textContent = ready ? "Hoppa nu!" : "Hoppa!";
+    score.textContent =
+      (player.slow
+        ? "Försök igen vid nästa hinder"
+        : ready
+          ? "Hoppa nu!"
+          : player.air
+            ? "I luften!"
+            : "Klarade hinder") +
       " · " +
-      hits +
-      " träffar på " +
-      turn +
-      " försök";
-    start = performance.now();
-    pos = 0;
-    if (turn !== rounds) return;
-    cancelAnimationFrame(frame);
-    const place = 1 + points.slice(1).filter((p) => p > points[0]).length;
-    const prize = race ? [0, 50, 30, 15][place] : 0;
-    const gain = Math.min(100 - horse.speed, 2 + hits * 2);
+      player.hits +
+      " / " +
+      course.length;
+    if (!player.done) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    place =
+      1 + runners.slice(1).filter((r) => r.done && r.time < player.time).length;
+    button.disabled = true;
+    button.textContent = "I mål!";
+    const prize = [0, 50, 30, 15][place];
+    const gain = Math.min(100 - horse.speed, 2 + player.hits * 2);
     if (race) {
       state.coins += prize;
       if (place === 1) horse.wins++;
@@ -309,17 +395,14 @@ function play(race, cost) {
       horse.speed += gain;
     }
     render();
-    const button = dialog.querySelector("[data-act]");
-    button.disabled = true;
-    button.textContent = "I mål!";
     setTimeout(() => {
-      if (!button.isConnected || !dialog.open) return;
+      if (!dialog.open || !field.isConnected) return;
       modal(
         race
           ? ["", "Du vann!", "Andra plats!", "Tredje plats!"][place]
           : "Bra tränat!",
         icon(race ? 3 : 8, "width:110px") +
-          `<p>${hits} av ${rounds} träffar</p><p>${race ? "+" + prize + " mynt" : "Nivå " + horse.level + " · +" + gain + " i grundfart"}</p>` +
+          `<p>${player.hits} av ${course.length} hinder klarade</p><p>${race ? "+" + prize + " mynt" : "Nivå " + horse.level + " · +" + gain + " i grundfart"}</p>` +
           btn("Till stallet") +
           btn(race ? "Tävla igen" : "Träna igen", 1, false),
         [() => dialog.close(), () => intro(race)],
@@ -373,8 +456,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 function stable() {
   modal(
     "Mitt stall",
-    icon(0, "width:100px") +
-      `<p>${state.horses.length} hästar · ${total()} vunna lopp</p><p>Du är i box ${state.index + 1} hos ${clean(horse.name)}.</p>` +
+    `<div class="loft"><div class="window"></div></div><div class="aisle">
+<div class="stalls">${state.horses.map((h, i) => `<button data-box="${i}" class="${i === state.index ? "chosen" : ""}">${portrait(h.look)}<span>${clean(h.name)}</span></button>`).join("")}</div>
+<div class="rack">${["Borstar", "Träns", "Sadlar"].map((name, i) => `<button data-act="${3 + i}">${icon([6, 7, 1][i], tint(Math.max(0, horse.gear[2 - i])))}${name}</button>`).join("")}</div></div>
+<p>Box ${state.index + 1} · ${clean(horse.name)}</p>` +
       btn("Se alla boxar") +
       btn("Ge alla hö och vatten", 1, false) +
       btn("Lägg till en häst", 2, false),
@@ -390,6 +475,18 @@ function stable() {
         toast("Alla hästar är mätta och pigga!");
       },
       () => edit(true),
+      () => shelf(2),
+      () => shelf(1),
+      () => shelf(0),
     ],
   );
+  const stalls = $(".stalls");
+  stalls.scrollTop = $(".chosen").offsetTop;
+  stalls.onclick = (e) => {
+    const b = e.target.closest("[data-box]");
+    if (!b) return;
+    state.index = Number(b.dataset.box);
+    render();
+    stable();
+  };
 }
