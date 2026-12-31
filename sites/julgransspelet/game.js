@@ -162,6 +162,7 @@ document.addEventListener('pointermove',e=>{
   const p=point(e),d=drag
   if(!d.moving&&Math.hypot(p[0]-d.x,p[1]-d.y)<8)return
   d.moving=true
+  if(selected===9){d.n=9;d.index=-1}
   if(d.n===9&&inside(p)){
     const last=d.path.at(-1)
     if(!last||Math.hypot(last[0]-p[0],last[1]-p[1])>4){

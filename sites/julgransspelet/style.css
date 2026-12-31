@@ -70,3 +70,4 @@ body{background-size:218% 100%;background-position:22% center}
 @media(min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){
 #light{left:auto;right:3%;top:32%;font-size:16px;padding:12px}
 }
+img{-webkit-user-drag:none}
